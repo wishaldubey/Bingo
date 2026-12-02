@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BINGO! - 2-Player Realtime Duel</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  
+  <!-- Google Fonts: Archivo Black & Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Background Decor Shapes -->
+  <div class="bg-shape shape-1" aria-hidden="true"></div>
+  <div class="bg-shape shape-2" aria-hidden="true"></div>
+  <div class="bg-shape shape-3" aria-hidden="true"></div>
+
+  <!-- Cold Start / Connection Warning Banner -->
+  <div id="conn-banner" class="conn-banner" style="display: none;">
+    <span class="pulse-dot"></span>
+    <span id="conn-banner-text">Waking up server... (free tier spin up)</span>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Confetti Canvas for Victory -->
+  <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+
+  <div class="app-wrapper">
+    <!-- Top Global App Bar -->
+    <header class="app-header">
+      <div class="logo-badge">
+        <span class="logo-star">★</span>
+        <span class="logo-text">BINGO!</span>
+        <span class="logo-sub">2P DUEL</span>
+      </div>
+      <div class="header-actions">
+        <button id="sound-toggle-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container Switching Views -->
+    <main class="main-container">
+
+      <!-- ================= 1. HOME SCREEN ================= -->
+      <section id="screen-home" class="screen-view active">
+        <div class="card hero-card tilt-left">
+          <div class="sticker sticker-top-right">LIVE 1v1</div>
+          <h1 class="hero-title">CLASSIC BINGO</h1>
+          <p class="hero-desc">Play head-to-head against a friend in realtime. Mark 5 lines to score B-I-N-G-O!</p>
+          
+          <div class="input-group">
+            <label for="player-name-input" class="input-label">YOUR NICKNAME</label>
+            <input type="text" id="player-name-input" class="brutal-input" maxlength="15" placeholder="Enter nickname" spellcheck="false" autocomplete="nickname">
+          </div>
+        </div>
+
+        <div class="home-actions-grid">
+          <!-- Create Room Card -->
+          <div class="card action-card bg-yellow">
+            <h2 class="card-title">HOST A GAME</h2>
+            <p class="card-caption">Generate a 5-letter room code and invite your opponent.</p>
+            <button id="btn-create-room" class="brutal-btn btn-black w-full">
+              ★ CREATE ROOM
+            </button>
+          </div>
+
+          <!-- Join Room Card -->
+          <div class="card action-card bg-blue tilt-right">
+            <h2 class="card-title">JOIN ROOM</h2>
+            <p class="card-caption">Got a code from a friend? Enter it below to duel!</p>
+            <div class="join-input-row">
+              <input type="text" id="join-code-input" class="brutal-input code-input" maxlength="5" placeholder="CODE" spellcheck="false" autocomplete="off" autocapitalize="characters">
+              <button id="btn-join-room" class="brutal-btn btn-green">
+                JOIN →
+              </button>
+            </div>
+            <p id="join-error" class="error-text" style="display:none;"></p>
+          </div>
+        </div>
+
+        <!-- Rules Quick Card -->
+        <div class="card info-card">
+          <h3 class="info-title">HOW TO PLAY</h3>
+          <ul class="info-list">
+            <li><strong>1. SETUP:</strong> Tap empty cells to arrange numbers 1-25 on your grid.</li>
+            <li><strong>2. TAKE TURNS:</strong> On your turn, call any uncalled number.</li>
+            <li><strong>3. CROSS OFF:</strong> Both players cross the number off their boards.</li>
+            <li><strong>4. WIN:</strong> Complete 5 lines (rows, columns, diagonals) to win!</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================= 2. LOBBY / SETUP SCREEN ================= -->
+      <section id="screen-lobby" class="screen-view">
+        <!-- Room Code Banner -->
+        <div class="card room-code-card bg-yellow tilt-left">
+          <div class="code-header">
+            <span class="label-tiny">ROOM CODE</span>
+            <span id="role-badge" class="badge badge-purple">HOST</span>
+          </div>
+          <div class="code-display-row">
+            <span id="lobby-room-code" class="huge-code">-----</span>
+            <div class="code-btn-group">
+              <button id="btn-copy-code" class="brutal-btn btn-sm btn-white">
+                📋 COPY CODE
+              </button>
+              <button id="btn-share-link" class="brutal-btn btn-sm btn-pink">
+                🔗 SHARE LINK
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Players Status Cards -->
+        <div class="lobby-players-row">
+          <div id="player-card-me" class="card player-status-card bg-white">
+            <div class="player-label">YOU</div>
+            <div id="lobby-player-me-name" class="player-name">Player 1</div>
+            <div id="lobby-player-me-status" class="player-badge badge-orange">0/25 FILLED</div>
+          </div>
+
+          <div class="vs-divider">VS</div>
+
+          <div id="player-card-opp" class="card player-status-card bg-white">
+            <div class="player-label">OPPONENT</div>
+            <div id="lobby-player-opp-name" class="player-name">Waiting...</div>
+            <div id="lobby-player-opp-status" class="player-badge badge-gray">WAITING</div>
+          </div>
+        </div>
+
+        <!-- Setup Board Section -->
+        <div class="card setup-card">
+          <div class="setup-header">
+            <div class="setup-title-box">
+              <h2 class="setup-title">PREPARE YOUR 5×5 GRID</h2>
+              <p class="setup-subtitle" id="setup-instruction">Tap cells to place numbers in order.</p>
+            </div>
+            <div class="next-num-pill">
+              NEXT: <span id="setup-next-num" class="next-num-badge">1</span>
+            </div>
+          </div>
+
+          <!-- 5x5 Setup Grid -->
+          <div id="setup-grid" class="bingo-grid setup-mode" role="grid" aria-label="Setup Grid">
+            <!-- 25 cells injected by JS -->
+          </div>
+
+          <!-- Setup Actions -->
+          <div class="setup-controls">
+            <button id="btn-reset-grid" class="brutal-btn btn-orange">
+              ↺ RESET MY GRID
+            </button>
+            <button id="btn-quick-fill" class="brutal-btn btn-white" title="Auto-fill numbers 1-25 randomly">
+              ⚡ QUICK FILL
+            </button>
+          </div>
+
+          <!-- Start Game Container (Host only) -->
+          <div class="start-game-container">
+            <button id="btn-start-game" class="brutal-btn btn-green btn-large w-full" disabled>
+              ⏳ WAITING FOR BOTH PLAYERS TO BE READY
+            </button>
+            <p id="start-game-hint" class="start-hint">Both players must place all 25 numbers to start.</p>
+          </div>
+        </div>
+
+        <button id="btn-leave-lobby" class="brutal-btn btn-sm btn-white leave-btn">
+          ← LEAVE ROOM
+        </button>
+      </section>
+
+      <!-- ================= 3. GAME SCREEN ================= -->
+      <section id="screen-game" class="screen-view">
+        <!-- Turn Alert Banner -->
+        <div id="game-turn-banner" class="card turn-banner bg-yellow">
+          <div class="turn-indicator-dot"></div>
+          <span id="game-turn-text" class="turn-text">YOUR TURN! CALL A NUMBER</span>
+        </div>
+
+        <!-- BINGO Letters Progress -->
+        <div class="bingo-progress-container">
+          <!-- My Letters -->
+          <div class="card progress-card bg-white tilt-left">
+            <div class="progress-header">
+              <span class="user-tag">YOU (<span id="game-my-name">P1</span>)</span>
+              <span id="game-my-lines-count" class="badge badge-green">0/5 LINES</span>
+            </div>
+            <div id="my-bingo-letters" class="bingo-tiles-row">
+              <div class="bingo-tile" data-letter="B">B</div>
+              <div class="bingo-tile" data-letter="I">I</div>
+              <div class="bingo-tile" data-letter="N">N</div>
+              <div class="bingo-tile" data-letter="G">G</div>
+              <div class="bingo-tile" data-letter="O">O</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Last Call Ticker -->
+        <div class="card ticker-card bg-black">
+          <span class="ticker-label">LAST CALLED:</span>
+          <span id="last-called-badge" class="last-called-num">—</span>
+          <span id="last-caller-text" class="last-caller-name">Waiting for first turn</span>
+        </div>
+
+        <!-- Active 5x5 Playing Grid -->
+        <div class="card play-board-card">
+          <div id="game-grid" class="bingo-grid play-mode" role="grid" aria-label="Game Board">
+            <!-- 25 cells injected by JS -->
+          </div>
+        </div>
+
+        <!-- Quick Info / Help Footer in Game -->
+        <div class="game-footer-bar">
+          <span class="room-tag">ROOM: <strong id="game-room-code">-----</strong></span>
+          <button id="btn-leave-game" class="brutal-btn btn-sm btn-white">
+            SURRENDER / EXIT
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 4. RESULT SCREEN ================= -->
+      <section id="screen-result" class="screen-view">
+        <div id="result-hero-card" class="card result-card bg-green tilt-left">
+          <div id="result-emoji" class="result-icon">🏆</div>
+          <h1 id="result-title" class="result-headline">BINGO! YOU WON!</h1>
+          <p id="result-reason" class="result-subtext">You completed 5 lines first!</p>
+          
+          <div class="result-score-summary">
+            <div class="score-pill bg-white">
+              <span>YOUR LINES</span>
+              <strong id="result-my-lines">5</strong>
+            </div>
+            <div class="score-pill bg-white">
+              <span>OPPONENT LINES</span>
+              <strong id="result-opp-lines">3</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rematch Actions Card -->
+        <div class="card action-card bg-yellow">
+          <h2 class="card-title">WANT A REMATCH?</h2>
+          <p id="rematch-status-text" class="card-caption">Both players must accept to play again with a new grid.</p>
+          
+          <div class="rematch-buttons-row">
+            <button id="btn-rematch" class="brutal-btn btn-black btn-large">
+              🔄 PLAY AGAIN
+            </button>
+            <button id="btn-result-home" class="brutal-btn btn-white btn-large">
+              🏠 HOME
+            </button>
+          </div>
+        </div>
+
+        <!-- Final Boards Comparison (Post Game Reveal) -->
+        <div class="card reveal-card">
+          <div class="reveal-tabs">
+            <button id="tab-my-board" class="tab-btn active">YOUR FINAL BOARD</button>
+            <button id="tab-opp-board" class="tab-btn">OPPONENT'S BOARD</button>
+          </div>
+          
+          <div id="reveal-grid-container" class="bingo-grid reveal-mode">
+            <!-- Final grid shown here -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Socket.IO Client Library served automatically by Express -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

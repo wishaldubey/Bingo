@@ -1,0 +1,27 @@
+{
+  "name": "bingo-online-2p",
+  "version": "1.0.0",
+  "description": "2-Player Online Bingo Game with Neobrutalism UI for Render",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test/test_runner.js"
+  },
+  "keywords": [
+    "bingo",
+    "multiplayer",
+    "neobrutalism",
+    "socket.io",
+    "express"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}
